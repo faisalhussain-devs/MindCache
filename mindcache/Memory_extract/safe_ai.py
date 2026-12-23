@@ -9,6 +9,14 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL = "gemini-2.5-flash"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 from mindcache.exceptions import ProviderError
+from mindcache.Memory_extract.cli_provider import generate_cli, is_cli_provider
+
+def resolve_model_name(provider, model_name=None):
+    """Use the installed agent CLI's default model unless explicitly overridden."""
+    if model_name is None and not is_cli_provider(provider):
+        return DEFAULT_MODEL
+    return model_name
+
 
 class AllKeysExhaustedError(ProviderError):
     pass
@@ -20,7 +28,7 @@ class SafeAI:
     _key_lock: threading.Lock = threading.Lock()
     _keys_loaded: list | None = None   # loaded once, shared by all instances
 
-    def __init__(self, model_name=DEFAULT_MODEL, provider="gemini"):
+    def __init__(self, model_name=None, provider="gemini"):
         # Load keys only once into the class-level list if using Gemini REST
         if SafeAI._keys_loaded is None and provider == "gemini":
             try:
@@ -29,7 +37,7 @@ class SafeAI:
                 # Fail gracefully if keys aren't found yet (e.g. user will supply them later)
                 SafeAI._keys_loaded = []
 
-        self.model_name = model_name
+        self.model_name = resolve_model_name(provider, model_name)
         self.provider = provider.lower()
 
     @property
@@ -167,6 +175,13 @@ class SafeAI:
         json_schema: dict | None = None,
         retries: int = 50
     ):
+        # CLI providers must never enter API key rotation or the LiteLLM path.
+        # The CLI owns sampling/token limits; the legacy parameters remain intact.
+        if is_cli_provider(self.provider):
+            return generate_cli(
+                self.provider, self.model_name, prompt, system_prompt, json_schema
+            )
+
         # ── Path A: LiteLLM Universal Provider ─────────────────────────────
         if self.provider != "gemini":
             try:

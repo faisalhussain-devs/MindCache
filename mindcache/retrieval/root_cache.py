@@ -1,4 +1,5 @@
 import pickle
+import os
 import numpy as np
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -239,12 +240,12 @@ class CollapsedTreeCache:
 
     @property
     def cache_file(self) -> Path:
-        base_path = Path(__file__).resolve().parent.parent / "cache"
+        base_path = Path(os.environ.get("MINDCACHE_CACHE_DIR", CACHE_FILE.parent))
         return base_path / f"collapsed_tree_cache_{self.user_id}.pkl"
 
     @property
     def emb_matrix_file(self) -> Path:
-        base_path = Path(__file__).resolve().parent.parent / "cache"
+        base_path = Path(os.environ.get("MINDCACHE_CACHE_DIR", CACHE_FILE.parent))
         return base_path / f"collapsed_tree_matrix_{self.user_id}.npy"
 
     @property

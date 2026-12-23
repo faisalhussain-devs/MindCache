@@ -10,8 +10,8 @@ from mindcache import MindCache
 mc = MindCache(
     db_path: str = "mindcache.db",      # SQLite path OR PostgreSQL connection URL
     gemini_api_key: str = None,         # API key (or set GEMINI_API_KEY env var)
-    provider: str = "gemini",           # Provider: "gemini" | "openai" | "anthropic"
-    model_name: str = "gemini-2.5-flash",
+    provider: str = "gemini",           # API or independent agent CLI provider
+    model_name: str | None = None,
     enable_summarization: bool = True   # Enable incremental bottom-up summaries (default: True)
 )
 ```
@@ -22,8 +22,8 @@ mc = MindCache(
 | :--- | :--- | :--- | :--- |
 | `db_path` | `str` | `"mindcache.db"` | Path to local SQLite file or PostgreSQL connection URL (`postgresql://...`). |
 | `gemini_api_key` | `str` | `None` | API key for Google Gemini (optional if `GEMINI_API_KEY` environment variable is set). |
-| `provider` | `str` | `"gemini"` | LLM provider (`"gemini"`, `"openai"`, `"anthropic"`). |
-| `model_name` | `str` | `"gemini-2.5-flash"` | Specific LLM model identifier. |
+| `provider` | `str` | `"gemini"` | LLM provider (`"gemini"`, `"openai"`, `"anthropic"`, `"codex-cli"`, `"claude-cli"`). |
+| `model_name` | `str \| None` | `None` | Gemini 2.5 Flash for API providers unless overridden; agent CLI default for CLI providers. |
 | `enable_summarization` | `bool` | `True` | Builds bottom-up delta summaries across the topic tree. |
 
 ---

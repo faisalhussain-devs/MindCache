@@ -222,3 +222,11 @@ def test_mcp_server_instances_use_independent_clients():
         messages=[{"role": "user", "content": "B"}],
         user_id="bob",
     )
+
+
+def test_cli_provider_passed_to_mcp_client(monkeypatch):
+    from mindcache.mcp import server as module
+    factory = MagicMock(return_value=make_mock_client())
+    monkeypatch.setattr(module, "MindCache", factory)
+    create_mcp_server(db_path="test.db", provider="codex-cli")
+    factory.assert_called_once_with(db_path="test.db", provider="codex-cli", model_name=None)

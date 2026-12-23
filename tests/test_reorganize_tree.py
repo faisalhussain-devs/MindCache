@@ -72,6 +72,20 @@ def _run_mapping(session, changes: list, user_id="default"):
     return result
 
 
+def test_cleanup_preserves_occupied_non_default_topic(db_session):
+    topic = _seed_topic(db_session, "Database", user_id="alice")
+    empty = _seed_topic(db_session, "Empty branch", user_id="alice")
+    memory = _seed_memory(db_session, topic.id, user_id="alice")
+    topic_id, empty_id, memory_id = topic.id, empty.id, memory.id
+    db_session.commit()
+
+    _run_mapping(db_session, [], user_id="alice")
+
+    assert db_session.get(Topic, topic_id) is not None
+    assert db_session.get(Topic, empty_id) is None
+    assert db_session.get(EpisodicMemory, memory_id).topic_id == topic_id
+
+
 def test_rename_node(db_session):
     topic = _seed_topic(db_session, "Pyhton")  # deliberate typo
     _seed_memory(db_session, topic.id, content="Python memory.")

@@ -314,3 +314,46 @@ def test_provider_model_propagation_downstream(monkeypatch):
         mock_safe_ai.assert_called_once_with(model_name="deepseek-chat", provider="deepseek")
 
 
+
+
+def test_reorganization_uses_configured_provider_in_all_passes(db_session, monkeypatch):
+    from mindcache.Database import reorganize_tree as rt
+    from unittest.mock import MagicMock
+
+    ai_factory = MagicMock()
+    ai = ai_factory.return_value
+    monkeypatch.setattr(rt, "SafeAI", ai_factory)
+    calls = []
+    def mark(name, result):
+        def run(*args, **kwargs):
+            calls.append((name, kwargs["ai"]))
+            return result
+        return run
+    monkeypatch.setattr(rt, "split_overloaded_leaves", mark("split", None))
+    monkeypatch.setattr(rt, "pass_global_bootstrap", mark("bootstrap", ([], True)))
+    monkeypatch.setattr(rt, "kmeans_dedup_pass", mark("dedup", True))
+    monkeypatch.setattr(rt, "relocate_problem_roots", mark("relocate", False))
+    monkeypatch.setattr(rt, "cleanup_roots", lambda *args, **kwargs: False)
+    monkeypatch.setattr(rt, "collapse_single_child_chains", lambda *args, **kwargs: None)
+    monkeypatch.setattr(rt, "cleanup_stale_source_maps", lambda *args, **kwargs: None)
+    sizes = iter([0, rt.TOKEN_LIMIT + 1])
+    monkeypatch.setattr(rt, "estimate_tokens", lambda _: next(sizes))
+    rt.reorganize_tree(user_id="alice", dry_run=False, model_name="test-model", provider="codex-cli")
+    ai_factory.assert_called_once_with(model_name="test-model", provider="codex-cli")
+    assert [name for name, _ in calls] == ["split","bootstrap","dedup","relocate"]
+    assert all(engine is ai for _, engine in calls)
+
+
+def test_grounding_leaf_paths_are_user_scoped(db_session, monkeypatch):
+    import numpy as np
+    from mindcache.Database.db_manager import DatabaseManager
+    manager = DatabaseManager()
+    manager.Session = lambda: db_session
+    vector = np.full(768, 1/np.sqrt(768), dtype=np.float32)
+    for user, name in [("alice","Private Alice"),("bob","Private Bob")]:
+        db_session.add(Topic(name=name, name_normalized=name.lower(), level=0,
+                             user_id=user, description=name, embedding=vector.tobytes()))
+    db_session.commit()
+    paths = manager.get_top_leaf_paths("query", user_id="alice", query_embedding=vector.tobytes())
+    assert any("Private Alice" in path for path in paths)
+    assert all("Private Bob" not in path for path in paths)
