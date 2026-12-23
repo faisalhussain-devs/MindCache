@@ -1,4 +1,3 @@
-from sqlalchemy.ext.asyncio import session
 import numpy as np
 from datetime import datetime
 from sqlalchemy import func, text
