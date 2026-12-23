@@ -520,7 +520,7 @@ def apply_mapping(session, user_id="default", ai=None, prompt=None, system_promp
 
     # 6. Clean up orphaned empty nodes (loop to cascade: deleting a leaf may make its parent empty)
     session.expire_all()  # Force SQLAlchemy to re-read relationships from DB
-    counts_cleanup = _precompute_memory_counts(session)
+    counts_cleanup = _precompute_memory_counts(session, user_id=user_id)
     
     # Rebuild node_map and children_map to include leaf enforcement changes
     node_map = {t.id: t for t in session.query(Topic).filter(Topic.user_id == user_id).all()}

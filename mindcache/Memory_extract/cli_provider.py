@@ -48,7 +48,7 @@ class CodexCLIAdapter:
     @staticmethod
     def command(executable, model_name, directory):
         command = [
-            executable, "--ask-for-approval", "never", "exec",
+            executable, "exec", "--config", 'approval_policy="never"',
             "--sandbox", "read-only", "--skip-git-repo-check",
             "--ephemeral", "--ignore-user-config",
             "--disable", "shell_tool", "--disable", "unified_exec",

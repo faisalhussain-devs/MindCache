@@ -23,7 +23,10 @@ def _request(command):
     if command not in ("add", "search", "forget"):
         return {}
     try:
-        request = json.load(sys.stdin)
+        if hasattr(sys.stdin, "buffer"):
+            request = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+        else:
+            request = json.load(sys.stdin)
     except (ValueError, UnicodeError):
         raise ValueError("Expected a JSON object on stdin.") from None
     if not isinstance(request, dict):
@@ -117,7 +120,7 @@ def main(argv=None):
                 os.environ.pop("MINDCACHE_CACHE_DIR", None)
             else:
                 os.environ["MINDCACHE_CACHE_DIR"] = previous_cache
-        print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+        print(json.dumps(result, allow_nan=False))
         return 0
     except (ValueError, OSError, MindCacheError) as exc:
         # Provider errors are deliberately redacted. Other SDK errors may include

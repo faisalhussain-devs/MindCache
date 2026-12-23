@@ -94,3 +94,19 @@ def test_path_traversal_user_rejected(tmp_path, sdk):
     with pytest.raises(SystemExit):
         cli.main(["--db-path",str(tmp_path/"test.db"),"--user-id","../escape","inspect"])
     factory.assert_not_called()
+def test_unicode_request_and_response_ignore_windows_code_page(tmp_path, monkeypatch, capsys, sdk):
+    client, _ = sdk
+    messages = [{"role": "user", "content": "東京"}]
+    client.add.return_value = 1
+    request = json.dumps({"messages": messages}, ensure_ascii=False).encode("utf-8")
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(request), encoding="cp1252"))
+    args = ["--db-path", str(tmp_path / "memory.db"), "--user-id", "alice"]
+    assert cli.main([*args, "add"]) == 0
+    client.add.assert_called_once_with(messages=messages, user_id="alice")
+    capsys.readouterr()
+
+    client.inspect.return_value = [{"content": "東京"}]
+    assert cli.main([*args, "inspect"]) == 0
+    output = capsys.readouterr().out
+    assert output.isascii()
+    assert json.loads(output) == [{"content": "東京"}]
