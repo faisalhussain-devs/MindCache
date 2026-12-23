@@ -44,14 +44,14 @@ from an unreviewed location. The pinned GitHub revision below contains the
 implementation; the currently published PyPI release may not include it.
 
 ```sh
-python -m pip install 'mindcache @ git+https://github.com/faisalhussain-devs/MindCache.git@0b5f006429c7fd9bf56b7643aac3ecfda420bc1e'
+python -m pip install 'mindcache @ git+https://github.com/faisalhussain-devs/MindCache.git@185cfa6419ee7941ff66bbe40e1563fac89103cd'
 python -m spacy download en_core_web_sm
 ```
 
 For MCP, install the same revision with the extra instead:
 
 ```sh
-python -m pip install 'mindcache[mcp] @ git+https://github.com/faisalhussain-devs/MindCache.git@0b5f006429c7fd9bf56b7643aac3ecfda420bc1e'
+python -m pip install 'mindcache[mcp] @ git+https://github.com/faisalhussain-devs/MindCache.git@185cfa6419ee7941ff66bbe40e1563fac89103cd'
 ```
 
 Let the user select the provider. Choose `codex-cli` for a compatible, already
