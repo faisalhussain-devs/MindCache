@@ -7,6 +7,7 @@ from mindcache.Database.db_manager import DatabaseManager
 from mindcache.retrieval.active_path import ActivePathRetrieval
 from mindcache.retrieval.structs import RetrievalResult
 from mindcache.Memory_extract.memory_extractor import Memory_Extractor
+from mindcache.Memory_extract.safe_ai import resolve_model_name
 import logging
 logger = logging.getLogger(__name__)
 _REORG_THRESHOLD = 60
@@ -49,7 +50,7 @@ class MindCache:
         db_path: str = None,
         gemini_api_key: str = None,
         provider: str = "gemini",
-        model_name: str = "gemini-2.5-flash",
+        model_name: str | None = None,
         enable_summarization: bool = True,
     ):
         if db_path:
@@ -63,6 +64,7 @@ class MindCache:
             os.environ["GEMINI_API_KEYS"] = gemini_api_key
             
         init_db()
+        model_name = resolve_model_name(provider, model_name)
         self.model_name = model_name
         self.provider = provider
         self.db_manager = DatabaseManager(
@@ -253,7 +255,10 @@ class MindCache:
                 )
                 from mindcache.Database.reorganize_tree import reorganize_tree
                 try:
-                    reorganize_tree(user_id=user_id, dry_run=False)
+                    reorganize_tree(
+                        user_id=user_id, dry_run=False,
+                        model_name=self.model_name, provider=self.provider,
+                    )
                 except Exception as reorg_err:
                     logger.warning(f"[MindCache Warning] Tree reorganisation failed: {reorg_err}")
 

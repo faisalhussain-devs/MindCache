@@ -20,7 +20,8 @@ dependencies = [
     "requests>=2.25.0",
     "spacy>=3.8.0,<3.9.0",
     "python-dateutil>=2.8.0",
-    "litellm>=1.0.0"
+    "litellm>=1.0.0",
+    "jsonschema>=4.20.0"
 ]
 
 [project.optional-dependencies]
@@ -58,6 +59,7 @@ dev = [
 
 [project.scripts]
 mindcache-mcp = "mindcache.mcp.server:main"
+mindcache-cli = "mindcache.cli:main"
 
 [tool.setuptools]
 packages = ["mindcache", "mindcache.Database", "mindcache.Memory_extract", "mindcache.retrieval", "mindcache.utils", "mindcache.mcp"]

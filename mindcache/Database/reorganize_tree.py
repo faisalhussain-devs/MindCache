@@ -581,9 +581,9 @@ def apply_mapping(session, user_id="default", ai=None, prompt=None, system_promp
     logger.info("  Mapping applied and committed.")
     return successfully_mapped_nodes, any_changes
 
-def pass_global_bootstrap(session, user_id="default", full_tree_text="", children_map=None, node_map=None):
+def pass_global_bootstrap(session, user_id="default", full_tree_text="", children_map=None, node_map=None, *, ai=None):
     logger.info(" PHASE 1: GLOBAL BOOTSTRAP (SMALL DB)")
-    ai = SafeAI()
+    ai = ai if ai is not None else SafeAI()
 
     system_prompt = "You are an expert knowledge architect building a stable, scalable ontology for an AI memory retrieval system. Optimize for semantic clarity, concept separation, and future growth — NOT for minimum node count. Output valid JSON."
 
@@ -1003,10 +1003,10 @@ def run_relocation_batch_llm(batch_idx, batch_c, healthy_leaves, labels, node_ma
     return batch_idx, raw_json, batch_node_ids
 
 
-def kmeans_dedup_pass(session, user_id="default", children_map=None, node_map=None, mem_count_map=None):
+def kmeans_dedup_pass(session, user_id="default", children_map=None, node_map=None, mem_count_map=None, *, ai=None):
     from mindcache.Database.embedder import EmbeddingManager
     logger.info("\n PHASE 2: FLAT K-MEANS DEDUP (LARGE DB)")
-    ai = SafeAI()
+    ai = ai if ai is not None else SafeAI()
     embedder = EmbeddingManager()
     from mindcache.Database.db_manager import DatabaseManager
 
@@ -1198,10 +1198,10 @@ def cleanup_roots(session, user_id="default"):
     logger.info("[Root Cleanup] Complete.")
     return any_changes
 
-def relocate_problem_roots(session, user_id="default", node_map=None, children_map=None, mem_count_map=None):
+def relocate_problem_roots(session, user_id="default", node_map=None, children_map=None, mem_count_map=None, *, ai=None):
     from mindcache.Database.embedder import EmbeddingManager
     logger.info("\n PHASE 3: RELOCATE PROBLEM ROOTS")
-    ai = SafeAI()
+    ai = ai if ai is not None else SafeAI()
     embedder = EmbeddingManager()
     from mindcache.Database.db_manager import DatabaseManager
 
@@ -1376,7 +1376,7 @@ def relocate_problem_roots(session, user_id="default", node_map=None, children_m
             
     return any_changes
 
-def split_overloaded_leaves(session, user_id="default", max_limit=100):
+def split_overloaded_leaves(session, user_id="default", max_limit=100, *, ai=None):
     from sklearn.cluster import KMeans
     from mindcache.Database.embedder import EmbeddingManager
 
@@ -1389,7 +1389,7 @@ def split_overloaded_leaves(session, user_id="default", max_limit=100):
         sub_categories: List[ClusterNaming] = Field(description="List of names and placements for the clusters.")
 
     logger.info(f"\n PHASE 0: SPLIT OVERLOADED LEAVES (>{max_limit} memories)")
-    ai = SafeAI()
+    ai = ai if ai is not None else SafeAI()
     embedder = EmbeddingManager()
     
     session.expire_all()
@@ -1535,12 +1535,13 @@ def split_overloaded_leaves(session, user_id="default", max_limit=100):
             logger.info(f"      Failed to split leaf {leaf.name}: {e}")
             session.rollback()
 
-def reorganize_tree(user_id="default", dry_run=True):
+def reorganize_tree(user_id="default", dry_run=True, *, model_name=None, provider="gemini"):
+    ai = SafeAI(model_name=model_name, provider=provider)
     SessionLocal = sessionmaker(bind=Session.kw['bind'], expire_on_commit=False)
     session = SessionLocal()
     try:
         # 0. Check and split overloaded leaves before doing anything else
-        split_overloaded_leaves(session, user_id=user_id, max_limit=100)
+        split_overloaded_leaves(session, user_id=user_id, max_limit=100, ai=ai)
 
         # 1. Build in-memory maps FIRST — avoids N+1 ORM queries and guarantees
         children_map = defaultdict(list)
@@ -1568,11 +1569,11 @@ def reorganize_tree(user_id="default", dry_run=True):
 
         changed = False
         if total_tokens < TOKEN_LIMIT:
-            _, pass_changed = pass_global_bootstrap(session, user_id, full_tree_text, children_map=children_map, node_map=topic_by_id)
+            _, pass_changed = pass_global_bootstrap(session, user_id, full_tree_text, children_map=children_map, node_map=topic_by_id, ai=ai)
             if pass_changed:
                 changed = True
         else:
-            pass_changed = kmeans_dedup_pass(session, user_id, children_map=children_map, node_map=topic_by_id, mem_count_map=mem_count_map)
+            pass_changed = kmeans_dedup_pass(session, user_id, children_map=children_map, node_map=topic_by_id, mem_count_map=mem_count_map, ai=ai)
             if pass_changed:
                 changed = True
 
@@ -1604,11 +1605,11 @@ def reorganize_tree(user_id="default", dry_run=True):
             logger.info(f"[Second pass] Tree tokens after first pass: {total_tokens2}/{TOKEN_LIMIT}")
 
             if total_tokens2 < TOKEN_LIMIT:
-                pass_global_bootstrap(session, user_id, full_tree_text2, children_map=children_map2, node_map=topic_by_id2)
+                pass_global_bootstrap(session, user_id, full_tree_text2, children_map=children_map2, node_map=topic_by_id2, ai=ai)
             else:
-                kmeans_dedup_pass(session, user_id, children_map=children_map2, node_map=topic_by_id2, mem_count_map=mem_count_map2)
+                kmeans_dedup_pass(session, user_id, children_map=children_map2, node_map=topic_by_id2, mem_count_map=mem_count_map2, ai=ai)
 
-            relocate_problem_roots(session, user_id=user_id, node_map=topic_by_id2, children_map=children_map2, mem_count_map=mem_count_map2)
+            relocate_problem_roots(session, user_id=user_id, node_map=topic_by_id2, children_map=children_map2, mem_count_map=mem_count_map2, ai=ai)
             collapse_single_child_chains(session, user_id=user_id)
             cleanup_stale_source_maps(session, user_id=user_id)  # Purge deleted IDs from parent source_maps
 

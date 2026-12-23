@@ -379,7 +379,7 @@ class DatabaseManager:
                 query_matrix = embedder.encode([clean_text], is_query=False)  # shape (1, dim)
 
             # 2. Load all topics, build helper maps
-            topics = session.query(Topic).filter_by(user_id).all()
+            topics = session.query(Topic).filter_by(user_id=user_id).all()
             if not topics:
                 return []
 

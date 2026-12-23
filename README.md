@@ -393,6 +393,24 @@ Add to your `claude_desktop_config.json`:
 
 ---
 
+## Agent CLI Providers & Standalone CLI
+
+MindCache can also use independent, non-interactive **Codex CLI** or **Claude Code**
+sessions for LLM generation instead of an SDK/API provider. Your existing Python
+API, MCP tools, database, tree and retrieval behavior remain the same.
+
+```python
+mc = MindCache(db_path="my_memory.db", provider="codex-cli")
+# Or provider="claude-cli"
+```
+
+A new `mindcache-cli` command exposes the same SDK operations through JSON and
+stdin for agents that have shell access but no MCP connection. Authenticate the
+selected CLI first; no separate Gemini API key is needed in CLI mode.
+See [Agent CLI setup, examples and limitations](docs/cli-providers.md).
+
+---
+
 ## 🗺️ Roadmap
 
 * [x] **Hierarchical Topic Tree**: Dynamic graph organization.

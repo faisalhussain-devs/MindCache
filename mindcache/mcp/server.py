@@ -15,7 +15,7 @@ def create_mcp_server(
     *,
     db_path: str = DEFAULT_DB_PATH,
     provider: str = DEFAULT_PROVIDER,
-    model_name: str = DEFAULT_MODEL_NAME,
+    model_name: Optional[str] = None,
     client: Optional[MindCache] = None,
 ) -> MCPServer:
     """
@@ -137,7 +137,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--model-name",
-        default=DEFAULT_MODEL_NAME,
+        default=None,
+        help="Model override (defaults to Gemini 2.5 Flash for API providers or the CLI default).",
     )
 
     args = parser.parse_args()
